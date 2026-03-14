@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Loan Prediction</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <h1>Loan Prediction</h1>
+    <div class="nav-right">
+      <span id="userDisplay"></span>
+      <button class="btn-logout" onclick="Auth.logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-content">
+    <div class="dashboard-card">
+      <h2>Predict Loan Approval</h2>
+      <p class="description">Enter the applicant's details to predict loan approval status.</p>
+      <form id="predictionForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fullName">Full Name</label>
+            <input type="text" id="fullName" placeholder="Applicant name" required>
+          </div>
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" required>
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="married">Married</label>
+            <select id="married" required>
+              <option value="">Select</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dependents">Dependents</label>
+            <select id="dependents" required>
+              <option value="">Select</option>
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3+">3+</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="education">Education</label>
+            <select id="education" required>
+              <option value="">Select</option>
+              <option value="Graduate">Graduate</option>
+              <option value="Not Graduate">Not Graduate</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selfEmployed">Self Employed</label>
+            <select id="selfEmployed" required>
+              <option value="">Select</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="applicantIncome">Applicant Income ($/month)</label>
+            <input type="number" id="applicantIncome" placeholder="e.g. 5000" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="coapplicantIncome">Coapplicant Income ($/month)</label>
+            <input type="number" id="coapplicantIncome" placeholder="e.g. 1500" min="0" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="loanAmount">Loan Amount (in thousands)</label>
+            <input type="number" id="loanAmount" placeholder="e.g. 150" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="loanTerm">Loan Term (months)</label>
+            <input type="number" id="loanTerm" placeholder="e.g. 360" min="0" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="creditHistory">Credit History</label>
+            <select id="creditHistory" required>
+              <option value="">Select</option>
+              <option value="1">Good (1)</option>
+              <option value="0">Bad (0)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="propertyArea">Property Area</label>
+            <select id="propertyArea" required>
+              <option value="">Select</option>
+              <option value="Urban">Urban</option>
+              <option value="Semiurban">Semiurban</option>
+              <option value="Rural">Rural</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary">Predict Loan Approval</button>
+      </form>
+
+      <div class="result-area" id="resultArea">
+        <div class="result-card" id="resultCard">
+          <h3>Prediction Result</h3>
+          <div id="resultContent"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script>
+    if (!Auth.requireAuth()) { /* redirected */ }
+    document.getElementById('userDisplay').textContent = Auth.getCurrentUser();
+
+    document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const resultArea = document.getElementById('resultArea');
+      const resultCard = document.getElementById('resultCard');
+      const resultContent = document.getElementById('resultContent');
+      resultCard.className = 'result-card';
+      resultContent.innerHTML = '<p>Predicting...</p>';
+      resultArea.style.display = 'block';
+
+      try {
+        const response = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('fullName').value,
+            gender: document.getElementById('gender').value,
+            married: document.getElementById('married').value,
+            dependents: document.getElementById('dependents').value,
+            education: document.getElementById('education').value,
+            self_employed: document.getElementById('selfEmployed').value,
+            applicant_income: parseFloat(document.getElementById('applicantIncome').value),
+            coapplicant_income: parseFloat(document.getElementById('coapplicantIncome').value),
+            loan_amount: parseFloat(document.getElementById('loanAmount').value),
+            loan_term: parseFloat(document.getElementById('loanTerm').value),
+            credit_history: parseInt(document.getElementById('creditHistory').value),
+            property_area: document.getElementById('propertyArea').value
+          })
+        });
+        const result = await response.json();
+        if (result.success) {
+          const approved = result.approved;
+          resultCard.className = 'result-card ' + (approved ? 'result-approved' : 'result-rejected');
+          const factorsHtml = result.factors && result.factors.length > 0
+            ? `<div class="factors"><p class="factors-title">Key Factors:</p><ul>${result.factors.map(f => '<li>' + f + '</li>').join('')}</ul></div>`
+            : '';
+          resultContent.innerHTML = `
+            <p class="applicant-name">Applicant: <strong>${result.applicant_name}</strong></p>
+            <span class="result-badge ${approved ? 'badge-approved' : 'badge-rejected'}">
+              ${approved ? 'Approved' : 'Rejected'}
+            </span>
+            <p class="confidence">Confidence: <strong>${result.confidence}%</strong></p>
+            ${factorsHtml}
+          `;
+        } else {
+          resultContent.innerHTML = '<p>Error: ' + (result.error || 'Unknown error') + '</p>';
+        }
+      } catch (err) {
+        resultContent.innerHTML = '<p>Error connecting to server.</p>';
+      }
+      resultArea.scrollIntoView({ behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - Loan Prediction</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Create Account</h2>
+      <p class="subtitle">Register for Loan Prediction</p>
+      <div class="error-msg" id="errorMsg"></div>
+      <div class="success-msg" id="successMsg"></div>
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Choose a username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Create a password" required>
+        </div>
+        <div class="form-group">
+          <label for="confirmPassword">Confirm Password</label>
+          <input type="password" id="confirmPassword" placeholder="Confirm your password" required>
+        </div>
+        <button type="submit" class="btn-primary">Register</button>
+      </form>
+      <p class="auth-link">Already have an account? <a href="index.html">Sign In</a></p>
+    </div>
+  </div>
+  <script src="auth.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      const errEl = document.getElementById('errorMsg');
+      const successEl = document.getElementById('successMsg');
+      errEl.style.display = 'none';
+      successEl.style.display = 'none';
+
+      if (password !== confirm) {
+        errEl.textContent = 'Passwords do not match';
+        errEl.style.display = 'block';
+        return;
+      }
+      if (username.length < 3) {
+        errEl.textContent = 'Username must be at least 3 characters';
+        errEl.style.display = 'block';
+        return;
+      }
+
+      const result = Auth.register(username, password);
+      if (result.success) {
+        successEl.textContent = 'Registration successful! Redirecting to login...';
+        successEl.style.display = 'block';
+        setTimeout(() => window.location.href = 'index.html', 1500);
+      } else {
+        errEl.textContent = result.message;
+        errEl.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
